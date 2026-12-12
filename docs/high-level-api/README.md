@@ -28,3 +28,5 @@ buf, err := img.FromFile("input.jpg").Fit(800, 600).JPEG(85).Bytes()
 Architecture notes are in [docs/architecture](../architecture/high-level-api.md).
 
 What shipped, and what is still open: [CHANGELOG.md](../../CHANGELOG.md), [BACKLOG.md](../../BACKLOG.md).
+
+The same guide is published at [altafino.github.io/govips](https://altafino.github.io/govips/).

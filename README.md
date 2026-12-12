@@ -33,7 +33,7 @@ buf, err := img.FromFile("input.jpg").
 
 Geometry: `Resize` with both sides set fits inside the box. `Cover` crops, `Contain` pads, `Fill` stretches. Metadata is kept unless `StripMetadata` is set. `AutoOrient` removes the orientation tag so kept EXIF does not rotate twice.
 
-Guides: [docs/high-level-api](docs/high-level-api/README.md).
+Developer site: [altafino.github.io/govips](https://altafino.github.io/govips/). Guides in the repo: [docs/high-level-api](docs/high-level-api/README.md).
 
 ## Project Status
 

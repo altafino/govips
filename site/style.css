@@ -1,0 +1,224 @@
+:root {
+  --paper: #f3efe6;
+  --paper-2: #e7e1d4;
+  --ink: #1c1915;
+  --ink-soft: #4a433a;
+  --line: #d4ccbe;
+  --mark: #8c3a2f;
+  --code-bg: #221e1a;
+  --code-ink: #f3efe6;
+  --nav: 11.5rem;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 500px at 100% -10%, #efe6d4 0%, transparent 55%),
+    var(--paper);
+  color: var(--ink);
+  font-family: "Newsreader", "Iowan Old Style", Palatino, serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+}
+
+.skip:focus { left: 1rem; background: white; padding: 0.4rem 0.6rem; z-index: 5; }
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--nav) minmax(0, 46rem);
+  grid-template-rows: auto 1fr;
+  column-gap: 3rem;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 5rem;
+}
+
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.8rem;
+  margin-bottom: 1.5rem;
+}
+
+.mark {
+  font-weight: 650;
+  font-size: 2.05rem;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.top-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.top-link {
+  margin-left: auto;
+  color: var(--mark);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+
+.nav {
+  position: sticky;
+  top: 1.25rem;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.4rem;
+}
+
+.nav a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+.nav a:hover,
+.nav a:focus,
+.nav a.active { color: var(--mark); }
+
+main h1, main h2, main h3 { font-weight: 560; letter-spacing: -0.02em; }
+
+h1 {
+  font-size: clamp(2.8rem, 5.5vw, 4.4rem);
+  line-height: 0.98;
+  margin: 0.2rem 0 1rem;
+}
+
+h2 {
+  font-size: 2.05rem;
+  margin: 0 0 0.6rem;
+  padding-top: 0.2rem;
+}
+
+h3 { font-size: 1.5rem; margin: 1.4rem 0 0.4rem; }
+
+.eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: var(--mark);
+  margin: 0;
+}
+
+.lede { max-width: 38rem; }
+
+p { margin: 0.7rem 0; }
+
+a { color: var(--mark); }
+
+section { margin: 0 0 3.4rem; scroll-margin-top: 1rem; }
+
+.facts {
+  list-style: none;
+  padding: 0;
+  margin: 1.4rem 0 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.facts li {
+  border-top: 1px solid var(--line);
+  padding-top: 0.7rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.grid article, .howto {
+  background: rgba(255, 252, 246, 0.7);
+  border: 1px solid var(--line);
+  padding: 0.9rem 1rem 1rem;
+}
+
+.howto { margin: 0 0 1rem; }
+.howto h3 { margin-top: 0; }
+
+.code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  border-left: 3px solid var(--mark);
+}
+
+code {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.86em;
+}
+
+p code, li code, td code { background: var(--paper-2); padding: 0.05em 0.28em; }
+
+.code code { background: transparent; padding: 0; color: inherit; font-size: 1em; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8rem 0 1rem;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.7rem 0.55rem 0;
+}
+
+th {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.closing { color: var(--ink-soft); margin-top: 2rem; }
+
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: 1fr;
+    padding: 1rem 1rem 3rem;
+  }
+
+  .nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.8rem;
+    margin-bottom: 1rem;
+  }
+
+  .grid { grid-template-columns: 1fr; }
+
+  h1 { font-size: 2.8rem; }
+  h2 { font-size: 2.05rem; }
+  h3 { font-size: 1.5rem; }
+}

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>img — high-level image API for Go</title>
+  <meta name="description" content="Lazy, immutable image processing for Go on libvips. Resize, convert, optimize, and serve images without managing native memory.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,560;6..72,650&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { font-size: 1.125rem; line-height: 1.55; }
+    h1 { font-size: 2.8rem; line-height: 0.98; }
+    h2 { font-size: 2.05rem; }
+    h3 { font-size: 1.5rem; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="shell">
+    <header class="top">
+      <a class="mark" href="#top">img</a>
+      <p class="top-note">govips · libvips · Go</p>
+      <a class="top-link" href="https://github.com/altafino/govips">Source</a>
+    </header>
+    <nav class="nav" aria-label="On this page">
+      <a href="#start">Start</a>
+      <a href="#install">Install</a>
+      <a href="#usage">Usage</a>
+      <a href="#howto">How to</a>
+      <a href="#geometry">Geometry</a>
+      <a href="#api">API</a>
+      <a href="#http">HTTP</a>
+      <a href="#errors">Errors</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <main id="content">
+      <section class="hero" id="top">
+        <p class="eyebrow">Package github.com/altafino/govips/v2/img</p>
+        <h1>Image work, written as a sentence.</h1>
+        <p class="lede">A lazy pipeline on libvips. You describe the picture you want. The decode, the resize, and the encode happen once, at the end, and the native image is closed for you.</p>
+        <pre class="code"><code>buf, err := img.FromFile("input.jpg").
+    AutoOrient().
+    Fit(800, 600).
+    JPEG(85).
+    Bytes()</code></pre>
+        <ul class="facts">
+          <li><strong>Lazy.</strong> Methods only record work. Bytes, Save, and WriteTo run it.</li>
+          <li><strong>Shareable.</strong> A Pipeline is a value. Goroutines do not share an ImageRef.</li>
+          <li><strong>Measured.</strong> A fused JPEG thumbnail was about 2% slower than calling vips directly, on one machine, one operation.</li>
+        </ul>
+      </section>
+
+      <section id="start">
+        <h2>What you are calling</h2>
+        <p>img sits on the existing vips package. It does not add C of its own and it does not replace the low-level API. When a chain is not enough, Vips() hands you a *vips.ImageRef that you close.</p>
+        <div class="grid">
+          <article>
+            <h3>Record, then run</h3>
+            <p>Each method returns a new value and copies a small operation list. Invalid quality or a negative crop is kept on that value and returned by the terminal call. Nothing panics for bad input.</p>
+          </article>
+          <article>
+            <h3>One decode</h3>
+            <p>A leading fit, cover, or thumbnail of a still JPEG, PNG, or BMP uses libvips shrink-on-load. Animated files are left alone, so a GIF is not silently reduced to one frame.</p>
+          </article>
+          <article>
+            <h3>Metadata stays</h3>
+            <p>Profiles and EXIF are kept unless you call StripMetadata. AutoOrient rotates the pixels and removes the orientation tag, so a kept EXIF block cannot rotate the file a second time.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="install">
+        <h2>Install</h2>
+        <p>Go 1.27 or newer, and libvips 8.14 or newer, the same requirement as the vips package. On Debian or Ubuntu that is libvips-dev. On macOS, brew install vips.</p>
+        <pre class="code"><code>go get github.com/altafino/govips/v2/img</code></pre>
+        <p>HTTP helpers are a separate import. The core package does not import net/http.</p>
+        <pre class="code"><code>go get github.com/altafino/govips/v2/imghttp</code></pre>
+        <p>img starts libvips on first use. Do not call vips.Shutdown while later code, including img, still needs it. Shutdown cannot be undone. img.Init forwards to vips.Startup when you want to set concurrency yourself.</p>
+        <p>Codecs follow the libvips you linked. Ask at runtime with CanWrite and CanRead.</p>
+        <pre class="code"><code>if img.CanWrite(img.FormatAVIF) {
+    // this process can encode AVIF
+}</code></pre>
+      </section>
+
+      <section id="usage">
+        <h2>Usage</h2>
+        <p>A chain has two parts. The source is where the pixels come from. The operations are what you want done. Nothing touches libvips until a terminal method.</p>
+        <h3>Sources</h3>
+        <pre class="code"><code>img.FromFile("photo.jpg")
+img.FromBytes(data)          // do not mutate data until the call returns
+img.FromReader(r)            // streamed when the plan is sequential
+img.FromImage(goImage)       // already decoded
+img.FromBase64(s)            // raw base64 or a data: URL
+img.FromDataURL(url)
+img.FromVips(ref)            // copies ref later; you still Close ref</code></pre>
+        <h3>Where the bytes go</h3>
+        <pre class="code"><code>buf, err := chain.Bytes()
+buf, stats, err := chain.BytesWithStats()
+err = chain.Save("out.webp")
+n, err := chain.WriteTo(w)
+goImg, err := chain.Image()
+meta, err := chain.Metadata()
+info, err := chain.Info()       // header only, geometry is not applied
+results, err := chain.Execute() // required when you used Variants
+ref, err := chain.Vips()        // you own ref and must Close it</code></pre>
+        <h3>A template for many files</h3>
+        <pre class="code"><code>avatar := img.NewPipeline().
+    AutoOrient().
+    Cover(256, 256).
+    StripMetadata().
+    WebP(80)
+
+a, err := avatar.FromBytes(one).Bytes()
+b, err := avatar.FromBytes(two).Bytes()</code></pre>
+        <p>Clone copies the list. Append runs the second pipeline after the first. If both choose a format, the second one wins. Validate returns a configuration error without decoding.</p>
+        <p>Explain prints the plan: what you asked for, which no-ops were dropped, whether shrink-on-load will run, and why a reader will be buffered. It does not decode pixels.</p>
+      </section>
+
+      <section id="howto">
+        <h2>How to</h2>
+        <article class="howto">
+          <h3>Make a web-sized JPEG</h3>
+          <pre class="code"><code>buf, err := img.FromFile("camera.jpg").
+    AutoOrient().
+    Fit(1600, 1600).
+    WithoutEnlargement().
+    StripMetadata().
+    JPEG(82).
+    Bytes()</code></pre>
+        </article>
+        <article class="howto">
+          <h3>Cover a social card</h3>
+          <p>Focus is a point in the image, each axis from 0 to 1. Gravity(img.BottomRight) is the named form of the same idea.</p>
+          <pre class="code"><code>buf, err := img.FromBytes(data).
+    Cover(1200, 630).
+    Focus(0.5, 0.3).
+    JPEG(85).
+    Bytes()</code></pre>
+        </article>
+        <article class="howto">
+          <h3>Several sizes from one decode</h3>
+          <p>The source is loaded once. Each branch gets its own copy. Check results[i].Err. Execute itself fails when the source fails, or when every branch fails.</p>
+          <pre class="code"><code>results, err := img.FromFile("product.jpg").
+    AutoOrient().
+    Variants(
+        img.Variant("thumb").Cover(150, 150).WebP(75),
+        img.Variant("medium").Fit(800, 800).WebP(85),
+        img.Variant("large").Fit(1920, 1920).AVIF(70),
+    ).
+    Execute()</code></pre>
+        </article>
+        <article class="howto">
+          <h3>Hit a byte budget</h3>
+          <p>Quality is searched, at most eight times. Dimensions stay put unless you also call AllowResize. If the budget cannot be met, the error is ErrTargetSizeUnreachable. stats.Attempts tells you how many encodes ran. The compression ratio is input bytes over output bytes. It is not a visual score.</p>
+          <pre class="code"><code>buf, stats, err := img.FromBytes(data).
+    Fit(1600, 1600).
+    QualityRange(50, 85).
+    MaxFileSize(250 &lt;&lt; 10).
+    WebP(85).
+    BytesWithStats()</code></pre>
+        </article>
+        <article class="howto">
+          <h3>Stamp a logo</h3>
+          <p>Text uses TextWatermark with Font and Color. Tile repeats the mark. At(x, y) is absolute. Relative(0.5, 0.1) is a fraction of the base.</p>
+          <pre class="code"><code>buf, err := img.FromFile("photo.jpg").
+    Watermark(
+        img.ImageWatermark("logo.png").
+            Position(img.BottomRight).
+            Opacity(0.7).
+            Margin(20),
+    ).
+    JPEG(90).
+    Bytes()</code></pre>
+        </article>
+        <article class="howto">
+          <h3>A folder of uploads</h3>
+          <p>Workers are capped by GOMAXPROCS divided by the libvips concurrency. The default govips config sets that concurrency to 1, so a Go pool can use the machine. If you start libvips with one thread per core, use Workers(1).</p>
+          <pre class="code"><code>results, err := img.Batch(paths).
+    Pipeline(avatar).
+    Workers(4).
+    Progress(func(done, total int) {
+        log.Printf("%d/%d", done, total)
+    }).
+    Execute(ctx)</code></pre>
+        </article>
+        <article class="howto">
+          <h3>Read the header and stop</h3>
+          <p>Info does not run Fit, Blur, or anything else in the chain. It loads enough to read dimensions, format, orientation, frames, EXIF, and whether an ICC profile is present.</p>
+          <pre class="code"><code>info, err := img.FromFile("photo.jpg").Info()
+fmt.Println(info.Width, info.Height, info.Format, info.HasAlpha)</code></pre>
+        </article>
+      </section>
+
+      <section id="geometry">
+        <h2>Resize, fit, cover, contain</h2>
+        <p>These names disagree in other libraries. Here they mean the following.</p>
+        <table>
+          <thead><tr><th>Call</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>Resize(w, 0) and ResizeWidth(w)</td><td>Width becomes w. Height follows the aspect ratio.</td></tr>
+            <tr><td>Resize(0, h) and ResizeHeight(h)</td><td>Height becomes h. Width follows.</td></tr>
+            <tr><td>Resize(w, h) and Fit(w, h)</td><td>The image sits inside the box. One side may be shorter. Aspect is kept.</td></tr>
+            <tr><td>Contain(w, h)</td><td>Fit, then pad to the exact box. Default pad is opaque white. Set it with Background.</td></tr>
+            <tr><td>Cover(w, h)</td><td>The box is filled. Overflow is cropped. Focus or Gravity chooses the window.</td></tr>
+            <tr><td>Fill and Stretch</td><td>Exact box. Aspect is not kept.</td></tr>
+            <tr><td>Thumbnail(w, h)</td><td>Fit that refuses to enlarge. This is the usual shrink-on-load path.</td></tr>
+            <tr><td>SmartCrop()</td><td>Attention crop. After a thumbnail, fit, or cover, it uses that box. Alone, it crops a square of the shorter side.</td></tr>
+          </tbody>
+        </table>
+        <p>WithoutEnlargement and WithoutReduction change the previous geometry step when there is one, otherwise the next one. The same is true of Gravity, Focus, Kernel, and Background. The default kernel is Lanczos3.</p>
+      </section>
+
+      <section id="api">
+        <h2>API</h2>
+        <p>Import path github.com/altafino/govips/v2/img. Full godoc: <a href="https://pkg.go.dev/github.com/altafino/govips/v2/img">pkg.go.dev/github.com/altafino/govips/v2/img</a>. Ranges below are the ones the chain rejects before decode.</p>
+
+        <h3>Adjustments</h3>
+        <table>
+          <thead><tr><th>Method</th><th>Identity</th><th>Accepted range</th></tr></thead>
+          <tbody>
+            <tr><td>Brightness(v)</td><td>1</td><td>(0, 5]</td></tr>
+            <tr><td>Contrast(v)</td><td>1</td><td>(0, 5], around mid-grey</td></tr>
+            <tr><td>Saturation(v)</td><td>1</td><td>[0, 5]. 0 is grey.</td></tr>
+            <tr><td>Hue(degrees)</td><td>0</td><td>[-360, 360]</td></tr>
+            <tr><td>Gamma(v)</td><td>1</td><td>(0, 5]</td></tr>
+            <tr><td>Exposure(stops)</td><td>0</td><td>[-5, 5]</td></tr>
+            <tr><td>Threshold(v)</td><td>—</td><td>finite. Samples at or above v become 255.</td></tr>
+            <tr><td>Tint(color, amount)</td><td>—</td><td>amount in (0, 1]</td></tr>
+          </tbody>
+        </table>
+        <p>Also Normalize, Grayscale, Invert, RGB, SRGB, CMYK, LAB, ConvertICC(path), and RemoveProfile. RGB and SRGB both produce 8-bit sRGB. libvips has no colourspace route from sRGB to a separate RGB tag.</p>
+
+        <h3>Filters and transforms</h3>
+        <table>
+          <thead><tr><th>Method</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Blur(sigma) and GaussianBlur</td><td>sigma in (0, 100]</td></tr>
+            <tr><td>Sharpen(sigma)</td><td>sigma in (0, 10]</td></tr>
+            <tr><td>Median(size)</td><td>odd window from 3 to 31</td></tr>
+            <tr><td>ReduceNoise(sigma)</td><td>sigma in (0, 10]. A 3×3 median, or a mild blur above 2. Spatial only.</td></tr>
+            <tr><td>Pixelate(factor)</td><td>factor in (1, 64]</td></tr>
+            <tr><td>Edges()</td><td>Sobel</td></tr>
+            <tr><td>Convolve(kernel)</td><td>Square and odd. The kernel is not normalized for you.</td></tr>
+            <tr><td>Affine(matrix)</td><td>4 values (a, b, c, d) or 6 with translation</td></tr>
+            <tr><td>Perspective(w, h, src)</td><td>src is top-left, top-right, bottom-right, bottom-left. Resampled with Mapim. At most 16 megapixels.</td></tr>
+            <tr><td>RemoveBackground(color, tol)</td><td>Euclidean RGB distance, 0 to 442. Materializes pixels in Go.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Formats</h3>
+        <p>Quality arguments are integers from 1 to 100: JPEG, WebP, AVIF, HEIF, HEIC, JXL. PNG, GIF, TIFF, BMP, and ICO take no quality. Matching WithOptions types carry effort, lossless, progressive JPEG, and TIFF compression.</p>
+        <p>PDF and SVG can be read. Writing them returns ErrUnsupportedOperation. A codec this libvips build lacks returns ErrCodecUnavailable. CanRead, CanWrite, SupportedFormats, and Capabilities follow the process you linked.</p>
+
+        <h3>Profiles</h3>
+        <table>
+          <thead><tr><th>Name</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Web</td><td>Fit inside 1920, do not enlarge, strip metadata, WebP 80</td></tr>
+            <tr><td>Thumbnail</td><td>Cover 300, strip metadata, WebP 75</td></tr>
+            <tr><td>Avatar</td><td>Cover 256, strip metadata, WebP 80</td></tr>
+            <tr><td>SocialMedia</td><td>Cover 1200×630, strip metadata, JPEG 85</td></tr>
+            <tr><td>Ecommerce</td><td>Fit inside 2000, do not enlarge, strip metadata, WebP 85</td></tr>
+            <tr><td>Mobile</td><td>Fit inside 1280, do not enlarge, strip metadata, WebP 75</td></tr>
+            <tr><td>HighQuality</td><td>JPEG 95, keep metadata, no resize</td></tr>
+            <tr><td>Lossless</td><td>PNG, no resize</td></tr>
+            <tr><td>Archive</td><td>TIFF, keep metadata, no resize</td></tr>
+          </tbody>
+        </table>
+        <pre class="code"><code>buf, err := img.FromBytes(data).Profile(img.Ecommerce).Bytes()</code></pre>
+
+        <h3>Metadata and frames</h3>
+        <p>StripMetadata, KeepMetadata, KeepICC, KeepEXIF, KeepProfile, StripGPS. Keeping ICC or EXIF after a strip uses libvips 8.15 or newer. AutoOrient removes the orientation tag after rotating.</p>
+        <p>AllFrames is the default, bounded by MaxFrames. FirstFrame, Frame(i), and Page(i) load one page. FrameDelay and LoopCount apply when the writer supports them. Frame selection is a load option: the last call in the chain wins. A multi-page file is counted from the first page before the rest are decoded.</p>
+
+        <h3>Other geometry</h3>
+        <p>Crop and Extract take a rectangle that must lie inside the frame. Pad(px) adds pixels on every side. Extend(w, h) places the image on a larger canvas. Trim(threshold) drops a flat border, threshold 0 to 255. Scale(f) multiplies both axes. Zoom(x, y) repeats pixels by integers of at least 1. Rotate(degrees) is clockwise. Multiples of 90 do not resample.</p>
+        <p>Flip is vertical. Flop and Mirror are horizontal. Transpose is a 90 degree clockwise rotate followed by a horizontal mirror. Also EnsureAlpha, ExtractAlpha, and Flatten(color).</p>
+      </section>
+
+      <section id="http">
+        <h2>HTTP</h2>
+        <p>Package github.com/altafino/govips/v2/imghttp. One handler. The core package does not import net/http, and this package does not import a web framework.</p>
+        <pre class="code"><code>func edit(w http.ResponseWriter, r *http.Request) {
+    err := imghttp.FromRequest(r).
+        Fit(1200, 1200).
+        AutoFormat().
+        Respond(w)
+    if err != nil {
+        log.Print(err)
+    }
+}</code></pre>
+        <p>FromRequest applies ServerLimits and the request context. AutoFormat then reads Accept and picks a type this process can write. The body is read up to MaxInputBytes so the limit and the ETag are known before encode.</p>
+        <p>The default Cache-Control is public, max-age=3600. CacheControl with an empty string omits the header. The ETag covers the pipeline plan and the body. A matching If-None-Match returns 304 and skips the encode. DisableETag turns that off.</p>
+        <p>Negotiate(accept) is public when you want the format and nothing else. Godoc: <a href="https://pkg.go.dev/github.com/altafino/govips/v2/imghttp">pkg.go.dev/github.com/altafino/govips/v2/imghttp</a>.</p>
+      </section>
+
+      <section id="errors">
+        <h2>Errors</h2>
+        <p>The terminal call returns an *img.Error. errors.Is sees the sentinel underneath.</p>
+        <table>
+          <thead><tr><th>Sentinel</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>ErrInvalidInput</td><td>Empty path, bad base64, quality outside 1..100, nil reader.</td></tr>
+            <tr><td>ErrInvalidDimensions</td><td>Negative size, or a crop that leaves the frame.</td></tr>
+            <tr><td>ErrUnsupportedFormat</td><td>Unrecognized bytes, or a format blocked by AllowedOutputs.</td></tr>
+            <tr><td>ErrUnsupportedOperation</td><td>The operation cannot be applied. PDF and SVG writes land here.</td></tr>
+            <tr><td>ErrCodecUnavailable</td><td>This libvips build cannot encode that container.</td></tr>
+            <tr><td>ErrDecodeFailed</td><td>libvips rejected the input.</td></tr>
+            <tr><td>ErrEncodeFailed</td><td>libvips rejected the output.</td></tr>
+            <tr><td>ErrImageTooLarge</td><td>Input bytes or pixels over the limit.</td></tr>
+            <tr><td>ErrOutputTooLarge</td><td>Encoded buffer over MaxOutputBytes.</td></tr>
+            <tr><td>ErrResourceLimit</td><td>Too many frames, or the context is already done.</td></tr>
+            <tr><td>ErrInvalidPipeline</td><td>Empty or duplicate variant names, or Bytes used on a variant chain.</td></tr>
+            <tr><td>ErrTargetSizeUnreachable</td><td>MaxFileSize could not be met.</td></tr>
+          </tbody>
+        </table>
+        <pre class="code"><code>if errors.Is(err, img.ErrUnsupportedFormat) {
+    http.Error(w, "send a JPEG, PNG, or WebP",
+        http.StatusUnsupportedMediaType)
+}</code></pre>
+      </section>
+
+      <section id="limits">
+        <h2>Limits</h2>
+        <p>A zero field means the default for that field. The result is then clamped to a ceiling.</p>
+        <table>
+          <thead><tr><th></th><th>Default</th><th>ServerLimits</th><th>Ceiling</th></tr></thead>
+          <tbody>
+            <tr><td>Input</td><td>256 MiB</td><td>20 MiB</td><td>2 GiB</td></tr>
+            <tr><td>Output</td><td>256 MiB</td><td>20 MiB</td><td>2 GiB</td></tr>
+            <tr><td>Edge</td><td>16384 px</td><td>8192 px</td><td>65535 px</td></tr>
+            <tr><td>Pixels</td><td>100 megapixels</td><td>50 megapixels</td><td>500 megapixels</td></tr>
+            <tr><td>Frames</td><td>256</td><td>100</td><td>10000</td></tr>
+            <tr><td>Timeout</td><td>none</td><td>10 seconds</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <pre class="code"><code>buf, err := img.FromReader(r.Body).
+    WithContext(r.Context()).
+    Limits(img.ServerLimits()).
+    Fit(1920, 1080).
+    WebP(85).
+    Bytes()</code></pre>
+        <p>The context is checked between operations, and the libvips kill flag is set on the image in hand. A codec call already running inside libvips is not guaranteed to return at that instant. MemoryLimit on a batch pauses workers while ReadVipsMemStats is high. That number includes the process-wide libvips cache. It is back-pressure, not a hard allocator cap.</p>
+        <p class="closing">Guides in the repository: <a href="https://github.com/altafino/govips/tree/dev/docs/high-level-api">docs/high-level-api</a>. Shipped work and open items: <a href="https://github.com/altafino/govips/blob/dev/CHANGELOG.md">CHANGELOG</a>, <a href="https://github.com/altafino/govips/blob/dev/BACKLOG.md">BACKLOG</a>.</p>
+      </section>
+    </main>
+  </div>
+  <script src="site.js"></script>
+</body>
+</html>
