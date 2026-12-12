@@ -1,5 +1,15 @@
 # <img src="https://raw.githubusercontent.com/davidbyttow/govips/master/assets/SVG/govips.svg" width="90" height="90"> <span style="font-size: 4em;">govips</span>
 
+**Maintained fork** of [davidbyttow/govips](https://github.com/davidbyttow/govips), developed on the [`dev`](https://github.com/altafino/govips/tree/dev) branch of [altafino/govips](https://github.com/altafino/govips). The module path and public API stay `github.com/davidbyttow/govips/v2`. Import paths do not change. Point a build at this fork with a `replace` directive:
+
+```go
+require github.com/davidbyttow/govips/v2 v2.20.0
+
+replace github.com/davidbyttow/govips/v2 => github.com/altafino/govips v2.20.0
+```
+
+The original MIT license and copyright notices are unchanged.
+
 [![GoDoc](https://godoc.org/github.com/davidbyttow/govips?status.svg)](https://pkg.go.dev/mod/github.com/davidbyttow/govips/v2) [![Go Report Card](https://goreportcard.com/badge/github.com/davidbyttow/govips)](https://goreportcard.com/badge/github.com/davidbyttow/govips) ![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/davidbyttow/govips) ![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Build Status](https://github.com/davidbyttow/govips/workflows/build/badge.svg)](https://github.com/davidbyttow/govips/actions) [![Coverage Status](https://img.shields.io/coveralls/github/davidbyttow/govips)](https://coveralls.io/github/davidbyttow/govips?branch=master)
 
 ## A lightning fast image processing and resizing library for Go
@@ -16,9 +26,9 @@ govips now includes a built-in code generator (`cmd/vipsgen/`) that uses libvips
 
 ## Requirements
 
--   [libvips](https://github.com/libvips/libvips) 8.14+
--   C compatible compiler such as gcc 4.6+ or clang 3.0+
--   Go 1.23+
+-   [libvips](https://github.com/libvips/libvips) 8.14+. Tested with 8.15.1 (Ubuntu 24.04) and 8.19.0.
+-   C compiler: gcc or clang
+-   Go 1.27.0 or newer. Tested with Go 1.27.5. The `go.mod` toolchain line pins that patch.
 
 ## Dependencies
 
@@ -506,18 +516,42 @@ See the _examples/_ folder for more.
 ## Running tests
 
 ```bash
-$ make test
+make deps
+make build
+make test
+make test-race
+make test-integration
+make test-coverage
+make benchmark
+make lint
+make verify
 ```
+
+`make generate` rewrites `vips/generated.{go,c,h}` from the libvips that `pkg-config` finds. Run it only against the libvips version recorded in `docs/modernization/`. Regenerating with an older libvips drops operations the checked-in bindings still call.
+
+Benchmarks live in `vips/bench_modern_test.go`. Set `GOVIPS_BENCH_LARGE=1` to include 3840×2160 and 7680×4320. Those sizes need several gigabytes of RAM.
+
+## Concurrency and memory
+
+An `ImageRef` is not safe for concurrent method calls, including `Close`. Process independent images on independent `ImageRef` values. `Startup` may be called from many goroutines; it runs libvips init once.
+
+`Close` drops the native reference. `Export*` and `Resize` on a closed image return `ErrImageClosed`. Other methods still assume the image is open. Finalizers close images that the program did not close; high-volume code should call `Close` itself.
+
+libvips 8.19 applies the thumbnail operation's `fail_on` argument after the legacy `fail=` loader string. When `ImportParams.FailOnError` is set, govips now passes `VIPS_FAIL_ON_WARNING` for true and `VIPS_FAIL_ON_NONE` for false, which is what `fail=true` / `fail=false` meant before 8.19.
 
 ## Code Generation
 
-The built-in generator lives in `cmd/vipsgen/` and uses libvips GObject introspection to discover operations and their arguments at build time. To regenerate the bindings:
+The generator is `cmd/vipsgen/`. It uses libvips GObject introspection. Regeneration:
 
 ```bash
-go generate ./vips/
+go generate ./vips
 ```
 
-This produces the generated files in `vips/gen_*.{c,h,go}`. You should not need to regenerate unless you are adding support for new libvips operations.
+Output is `vips/generated.{c,h,go}`. Do not edit those files by hand. The generator formats the Go file with `go/format`.
+
+## Native development build
+
+`scripts/install-libvips.sh` builds libvips 8.19.0 into `/opt/vips-8.19` and leaves the distro package in place. The `Dockerfile` is the same toolchain: Go 1.27.5 plus that libvips build. Codec libraries come from the distro (see `docs/modernization/dependencies.md`).
 
 ## Memory usage note
 ### MALLOC_ARENA_MAX
