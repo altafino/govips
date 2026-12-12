@@ -75,4 +75,12 @@ Default limits are 256 MiB and 100 megapixels, clamped to 2 GiB and 500 megapixe
 
 ## Git
 
-Commits are on `dev`. CI is the GitHub Actions workflow `.github/workflows/build.yml`. Results after the push belong in the Actions run, not in a guessed status.
+Pushed to `origin/dev`:
+
+- `7119e31` feat(vips): expose convolution, affine, and threshold
+- `9e5777a` feat(img): add a lazy high-level image pipeline
+- `59ac5aa` test(img): cover pipeline behavior, leaks, and thumbnail cost
+- `7f2cacd` feat(imghttp): serve images from net/http without a framework
+- `c2ef4ec` docs(img): document the high-level API and record measured results
+
+CI is the GitHub Actions workflow `.github/workflows/build.yml`. The run for this push had not finished when this report was written.
