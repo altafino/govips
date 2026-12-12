@@ -12,6 +12,29 @@ Libvips is generally 4-8x faster than other graphics processors such as Graphics
 
 The intent for this is to enable developers to build extremely fast image processors in Go, which is suited well for concurrent requests.
 
+## High-level API
+
+`github.com/altafino/govips/v2/img` is a lazy pipeline on top of the `vips` package. It does not add CGO. `imghttp` is an optional `net/http` adapter.
+
+```go
+buf, err := img.FromFile("input.jpg").
+    AutoOrient().
+    Fit(800, 600).
+    JPEG(85).
+    Bytes()
+```
+
+| | `img` | `vips` |
+| --- | --- | --- |
+| Call style | Chain, errors at the end | One method per step, error each time |
+| When work runs | Terminal call (`Bytes`, `Save`, `WriteTo`, `Execute`) | Immediately |
+| Reuse | `Pipeline` values are safe to share | `ImageRef` is not safe to share |
+| Escape hatch | `FromVips` / `Image.Vips` | The package itself |
+
+Geometry: `Resize` with both sides set fits inside the box. `Cover` crops, `Contain` pads, `Fill` stretches. Metadata is kept unless `StripMetadata` is set. `AutoOrient` removes the orientation tag so kept EXIF does not rotate twice.
+
+Guides: [docs/high-level-api](docs/high-level-api/README.md).
+
 ## Project Status
 
 govips now includes a built-in code generator (`cmd/vipsgen/`) that uses libvips GObject introspection to auto-generate type-safe Go bindings. This covers 193+ operations across 9 categories (arithmetic, colour, conversion, convolution, create, freqfilt, histogram, morphology, resample), while complex operations like image I/O remain as hand-written bindings for full control.
