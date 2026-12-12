@@ -26,3 +26,5 @@ buf, err := img.FromFile("input.jpg").Fit(800, 600).JPEG(85).Bytes()
 | From vips | [migration-from-govips](migration-from-govips.md) |
 
 Architecture notes are in [docs/architecture](../architecture/high-level-api.md).
+
+What shipped, and what is still open: [changelog](../phase-2/changelog.md), [backlog](../phase-2/backlog.md).
