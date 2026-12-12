@@ -17,7 +17,7 @@ Base commit: `795218895ba39be0ec9e007b7f045031220436cc`.
 | Code coverage | `vips/` handwritten 84.2%; generated 17.1% | `vips/` handwritten 85.4%; generated 17.1% |
 | Benchmark performance | see benchmarks.md | no significant benchstat delta at n=3 |
 | Memory consumption | libvips high-water ~58 MiB on 1080p benches (process lifetime) | same shape; Go allocs/op unchanged on JPEG resize |
-| CI status | upstream workflow is Go ^1.25 + apt libvips, test only | workflows updated in-tree; GitHub Actions status is whatever `dev` shows after push |
+| CI status | upstream workflow is Go ^1.25 + apt libvips, test only | workflows are in the tree; GitHub Actions has not run because `dev` could not be pushed |
 
 ## What changed
 
@@ -62,6 +62,12 @@ If the module path check rejects that (the fork's `go.mod` still says `github.co
 ```go
 replace github.com/davidbyttow/govips/v2 => ../govips
 ```
+
+## Push
+
+`altafino/govips` did not exist (GitHub API 404 on 2026-12-12). The GitHub account connected to this session can read other `altafino` repositories, and the available GitHub tools are read-only. `git push` to `https://github.com/altafino/govips.git` failed with `could not read Username for 'https://github.com'`. No write token was available to `POST /repos/davidbyttow/govips/forks` with `organization=altafino`. Upstream was not pushed to.
+
+Branch `dev` is committed locally with `origin` set to `https://github.com/altafino/govips.git` and `upstream` set to `https://github.com/davidbyttow/govips.git`. After the repository exists and this environment can authenticate, `git push -u origin dev` publishes it. Do not push `dev` onto upstream `master`.
 
 ## Limits
 
