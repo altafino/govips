@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/altafino/govips/v2/vips"
 )
 
 func TestBMPLoading(t *testing.T) {

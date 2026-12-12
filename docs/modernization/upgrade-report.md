@@ -1,6 +1,6 @@
 # Upgrade report
 
-Fork of [davidbyttow/govips](https://github.com/davidbyttow/govips) on branch `dev`. Module path is still `github.com/davidbyttow/govips/v2`. Upstream `master` was not modified and nothing was pushed to `davidbyttow/govips`.
+Fork of [davidbyttow/govips](https://github.com/davidbyttow/govips) on branch `dev`. Module path is `github.com/altafino/govips/v2`. Upstream `master` was not modified and nothing was pushed to `davidbyttow/govips`.
 
 Base commit: `795218895ba39be0ec9e007b7f045031220436cc`.
 
@@ -42,25 +42,15 @@ Base commit: `795218895ba39be0ec9e007b7f045031220436cc`.
 
 ## Compatibility
 
-- Import path unchanged.
-- No new major version.
+- Import path is `github.com/altafino/govips/v2/vips`. Code that imported `github.com/davidbyttow/govips/v2/vips` must change that import. A `replace` directive is not required.
+- No new major version. The `/v2` suffix stays, because the API is still v2.
 - `ErrImageClosed` is a new exported error.
 - `FailOnError: true` on thumbnail is strict again on libvips 8.19. Callers who depended on 8.19 ignoring that flag will see load failures for truncated images. That is the pre-8.19 behavior.
 - Minimum libvips stays 8.14+. `Startup` still refuses libvips older than 8.10.
 - An `ImageRef` is still not safe to use from more than one goroutine.
 
-Use the fork without changing imports:
-
-```go
-require github.com/davidbyttow/govips/v2 v2.20.0
-
-replace github.com/davidbyttow/govips/v2 => github.com/altafino/govips v2.20.0
-```
-
-If the module path check rejects that (the fork's `go.mod` still says `github.com/davidbyttow/govips/v2`), use a local checkout:
-
-```go
-replace github.com/davidbyttow/govips/v2 => ../govips
+```bash
+go get github.com/altafino/govips/v2/vips
 ```
 
 ## Push

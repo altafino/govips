@@ -1,16 +1,8 @@
-# <img src="https://raw.githubusercontent.com/davidbyttow/govips/master/assets/SVG/govips.svg" width="90" height="90"> <span style="font-size: 4em;">govips</span>
+# <img src="https://raw.githubusercontent.com/altafino/govips/dev/assets/SVG/govips.svg" width="90" height="90"> <span style="font-size: 4em;">govips</span>
 
-**Maintained fork** of [davidbyttow/govips](https://github.com/davidbyttow/govips), developed on the [`dev`](https://github.com/altafino/govips/tree/dev) branch of [altafino/govips](https://github.com/altafino/govips). The module path and public API stay `github.com/davidbyttow/govips/v2`. Import paths do not change. Point a build at this fork with a `replace` directive:
+**Maintained fork** of [davidbyttow/govips](https://github.com/davidbyttow/govips), developed on the [`dev`](https://github.com/altafino/govips/tree/dev) branch of [altafino/govips](https://github.com/altafino/govips). The module path is `github.com/altafino/govips/v2`. The original MIT license and copyright notices are unchanged.
 
-```go
-require github.com/davidbyttow/govips/v2 v2.20.0
-
-replace github.com/davidbyttow/govips/v2 => github.com/altafino/govips v2.20.0
-```
-
-The original MIT license and copyright notices are unchanged.
-
-[![GoDoc](https://godoc.org/github.com/davidbyttow/govips?status.svg)](https://pkg.go.dev/mod/github.com/davidbyttow/govips/v2) [![Go Report Card](https://goreportcard.com/badge/github.com/davidbyttow/govips)](https://goreportcard.com/badge/github.com/davidbyttow/govips) ![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/davidbyttow/govips) ![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Build Status](https://github.com/davidbyttow/govips/workflows/build/badge.svg)](https://github.com/davidbyttow/govips/actions) [![Coverage Status](https://img.shields.io/coveralls/github/davidbyttow/govips)](https://coveralls.io/github/davidbyttow/govips?branch=master)
+[![GoDoc](https://pkg.go.dev/badge/github.com/altafino/govips/v2.svg)](https://pkg.go.dev/github.com/altafino/govips/v2) [![Go Report Card](https://goreportcard.com/badge/github.com/altafino/govips)](https://goreportcard.com/badge/github.com/altafino/govips) ![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Build Status](https://github.com/altafino/govips/workflows/build/badge.svg)](https://github.com/altafino/govips/actions)
 
 ## A lightning fast image processing and resizing library for Go
 
@@ -49,7 +41,7 @@ If you need to run Govips natively on Windows, it's not difficult but will requi
 ## Installation
 
 ```bash
-go get -u github.com/davidbyttow/govips/v2/vips
+go get github.com/altafino/govips/v2/vips
 ```
 
 ### MacOS note
@@ -71,7 +63,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/altafino/govips/v2/vips"
 )
 
 func main() {
@@ -581,7 +573,7 @@ CGO_CFLAGS="-fno-builtin-malloc -fno-builtin-calloc -fno-builtin-realloc -fno-bu
 
 ## Contributing
 
-Feel free to file issues or create pull requests. See this [guide on contributing](https://github.com/davidbyttow/govips/blob/master/CONTRIBUTING.md) for more information.
+Feel free to file issues or create pull requests. See this [guide on contributing](https://github.com/altafino/govips/blob/dev/CONTRIBUTING.md) for more information.
 
 ## Credits
 
@@ -590,7 +582,7 @@ Thanks to:
 -   [John Cupitt](https://github.com/jcupitt) for creating and maintaining libvips
 -   [Toni Melisma](https://github.com/tonimelisma) for pushing to a 2.x release
 -   [wix.com](https://wix.com/) for the govips logo and lots of great functionality
--   All of our fantastic [contributors](https://github.com/davidbyttow/govips/graphs/contributors)
+-   All of our fantastic [contributors](https://github.com/altafino/govips/graphs/contributors)
 
 ## License
 

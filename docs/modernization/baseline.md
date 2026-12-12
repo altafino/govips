@@ -9,7 +9,7 @@ Recorded before the modernization edits, on the upstream commit that `dev` start
 | Subject | Keep animated frames intact in Flip, Rotate 180, Zoom and Resize (#558) |
 | Date | 2026-10-16 11:48:35 -0400 |
 | Default branch | `master` (only remote branch; latest tag `v2.20.0`) |
-| Module | `github.com/davidbyttow/govips/v2` (single module; examples are packages in it) |
+| Module at measurement | `github.com/davidbyttow/govips/v2` (single module; examples are packages in it). The fork module path is now `github.com/altafino/govips/v2`. |
 | Declared Go | `go 1.25.0` in `go.mod`. CI used `^1.25` |
 | Go used to measure | `go1.27.5 linux/amd64`. Go 1.25 is not the current stable release on https://go.dev/dl/ (stable lines published that day: 1.27.5 and 1.26.12). The unmodified tree was executed with 1.27.5 so later comparisons use the same compiler |
 | libvips | 8.15.1 (Ubuntu 24.04 `libvips-dev` 8.15.1-1.1build4), the library CI installs with `apt-get` |

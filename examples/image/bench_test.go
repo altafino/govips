@@ -2,7 +2,7 @@ package image
 
 import (
 	"fmt"
-	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/altafino/govips/v2/vips"
 	"runtime"
 	"testing"
 	"time"

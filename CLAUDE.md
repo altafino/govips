@@ -14,4 +14,4 @@ Flow: worktree
 
 ## Issues
 
-Tracked on GitHub: https://github.com/davidbyttow/govips/issues
+Tracked on GitHub: https://github.com/altafino/govips/issues

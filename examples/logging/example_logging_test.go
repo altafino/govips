@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/altafino/govips/v2/vips"
 )
 
 /* govips example: how to modify logging by using your own log handler

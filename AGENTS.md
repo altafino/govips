@@ -74,5 +74,5 @@ Verified against clean master; never attribute these to a change under review:
 ## Workflow
 
 - All changes on branches/worktrees, never directly on master. Squash-merge PRs; reference issues (`Fixes #N`).
-- Issues and PRs live on GitHub: https://github.com/davidbyttow/govips
-- Public API is v2 (`github.com/davidbyttow/govips/v2/vips`); keep additions backward compatible. New export options go on the format-specific `*ExportParams` structs, not the deprecated generic `ExportParams`.
+- Issues and PRs live on GitHub: https://github.com/altafino/govips
+- Public API is v2 (`github.com/altafino/govips/v2/vips`); keep additions backward compatible. New export options go on the format-specific `*ExportParams` structs, not the deprecated generic `ExportParams`.
