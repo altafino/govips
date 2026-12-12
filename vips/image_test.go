@@ -1705,8 +1705,8 @@ func TestNewImageFromGoImage(t *testing.T) {
 
 	// Create a 100x50 red image in Go
 	goImg := image.NewNRGBA(image.Rect(0, 0, 100, 50))
-	for y := 0; y < 50; y++ {
-		for x := 0; x < 100; x++ {
+	for y := range 50 {
+		for x := range 100 {
 			goImg.SetNRGBA(x, y, color.NRGBA{R: 255, G: 0, B: 0, A: 255})
 		}
 	}
@@ -1740,7 +1740,7 @@ func TestGetPoint_RepeatedCalls(t *testing.T) {
 	// If the returned slice were backed by C memory, earlier results could
 	// be corrupted by later calls.
 	var results [][]float64
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		p, err := img.GetPoint(10, 10)
 		require.NoError(t, err)
 		results = append(results, p)
@@ -1802,8 +1802,8 @@ func TestNewImageFromGoImage_RGBA(t *testing.T) {
 
 	// Create an image.RGBA (premultiplied alpha)
 	goImg := image.NewRGBA(image.Rect(0, 0, 10, 10))
-	for y := 0; y < 10; y++ {
-		for x := 0; x < 10; x++ {
+	for y := range 10 {
+		for x := range 10 {
 			goImg.SetRGBA(x, y, color.RGBA{R: 128, G: 0, B: 0, A: 128})
 		}
 	}
@@ -1896,10 +1896,10 @@ func TestNewImageFromMemory_InvalidArgs(t *testing.T) {
 	require.NoError(t, Startup(nil))
 
 	cases := []struct {
-		name   string
-		pixels []byte
+		name    string
+		pixels  []byte
 		w, h, b int
-		format BandFormat
+		format  BandFormat
 	}{
 		{"zero width", []byte{0}, 0, 1, 1, BandFormatUchar},
 		{"zero height", []byte{0}, 1, 0, 1, BandFormatUchar},
@@ -2278,7 +2278,7 @@ func TestAnimated_TransformsKeepFrames(t *testing.T) {
 			type key struct{ page, x, y int }
 			want := map[key][]float64{}
 			if c.mapPix != nil {
-				for page := 0; page < frames; page++ {
+				for page := range frames {
 					for _, p := range [][2]int{{0, 0}, {w - 1, 0}, {0, pageH - 1}, {w / 3, pageH / 2}} {
 						v, err := img.GetPoint(p[0], page*pageH+p[1])
 						require.NoError(t, err)
@@ -2322,7 +2322,7 @@ func TestRotate_LoadedPages(t *testing.T) {
 				w, pageH := img.Width(), img.PageHeight()
 				loaded := img.Height() / pageH
 				want := map[[3]int][]float64{}
-				for page := 0; page < loaded; page++ {
+				for page := range loaded {
 					for _, p := range [][2]int{{0, 0}, {w - 1, 0}, {0, pageH - 1}, {w / 3, pageH / 2}} {
 						v, err := img.GetPoint(p[0], page*pageH+p[1])
 						require.NoError(t, err)

@@ -1,6 +1,9 @@
 package vips
 
-import "sync"
+import (
+	"maps"
+	"sync"
+)
 
 // RuntimeStats is a data structure to house a map of govips operation counts
 type RuntimeStats struct {
@@ -44,9 +47,7 @@ func ReadRuntimeStats(stats *RuntimeStats) {
 	statLock.RLock()
 	defer statLock.RUnlock()
 	stats.OperationCounts = make(map[string]int64)
-	for k, v := range runtimeStats.OperationCounts {
-		stats.OperationCounts[k] = v
-	}
+	maps.Copy(stats.OperationCounts, runtimeStats.OperationCounts)
 }
 
 func init() {

@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -34,7 +36,10 @@ func Generate(ops []OpDef, outputDir string) error {
 
 	cCode := genCSource(allOps)
 	hCode := genCHeader(allOps)
-	goCode := genGoBridge(allOps)
+	goCode, err := format.Source(genGoBridge(allOps))
+	if err != nil {
+		return fmt.Errorf("format generated Go: %w", err)
+	}
 
 	cPath := filepath.Join(outputDir, "generated.c")
 	hPath := filepath.Join(outputDir, "generated.h")
@@ -552,13 +557,7 @@ func genGoBridge(ops []OpDef) []byte {
 	fmt.Fprintf(&w, "import \"C\"\n\n")
 
 	// Check if any op in this category needs runtime.Pinner for array opts.
-	needsRuntime := false
-	for _, op := range ops {
-		if opHasArrayOpts(op) {
-			needsRuntime = true
-			break
-		}
-	}
+	needsRuntime := slices.ContainsFunc(ops, opHasArrayOpts)
 	if needsRuntime {
 		fmt.Fprintf(&w, "import (\n\t\"runtime\"\n\t\"unsafe\"\n)\n\n")
 	} else {
@@ -810,4 +809,3 @@ func goZeroValue(a ArgDef) string {
 		return "nil"
 	}
 }
-

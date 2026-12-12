@@ -186,7 +186,7 @@ func getEnvironment() string {
 		if err != nil {
 			return "macos-unknown_" + runtime.GOARCH + "_libvips-" + sanitizedVersion
 		}
-		majorVersion := strings.Split(strings.TrimSpace(string(out)), ".")[0]
+		majorVersion, _, _ := strings.Cut(strings.TrimSpace(string(out)), ".")
 		return "macos-" + majorVersion + "_" + runtime.GOARCH + "_libvips-" + sanitizedVersion
 	case "linux":
 		out, err := exec.Command("lsb_release", "-cs").Output()

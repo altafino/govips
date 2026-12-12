@@ -81,11 +81,9 @@ var streamTestFiles = map[ImageType]string{
 
 func TestStreamRegistry_ConcurrentRegisterDeregister(t *testing.T) {
 	var wg sync.WaitGroup
-	for i := 0; i < 32; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < 100; j++ {
+	for range 32 {
+		wg.Go(func() {
+			for range 100 {
 				sh, _ := registerSource(bytes.NewReader([]byte("x")))
 				th, _ := registerTarget(&bytes.Buffer{})
 				assert.NotNil(t, lookupSource(sh))
@@ -93,7 +91,7 @@ func TestStreamRegistry_ConcurrentRegisterDeregister(t *testing.T) {
 				deregisterSource(sh)
 				deregisterTarget(th)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -105,7 +103,7 @@ func TestStreamRegistry_ConcurrentRegisterDeregister(t *testing.T) {
 func TestStreamRegistry_HandlesAreUnique(t *testing.T) {
 	seen := make(map[int]bool)
 	var handles []int
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		h, _ := registerSource(bytes.NewReader(nil))
 		require.False(t, seen[h], "handle %d reused", h)
 		seen[h] = true
@@ -757,11 +755,9 @@ func TestStreaming_ConcurrentPipelines(t *testing.T) {
 	var wg sync.WaitGroup
 	errCh := make(chan error, goroutines*iterations)
 
-	for g := 0; g < goroutines; g++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < iterations; i++ {
+	for range goroutines {
+		wg.Go(func() {
+			for range iterations {
 				err := func() error {
 					img, err := LoadImageFromReader(&nonSeekable{r: bytes.NewReader(srcBuf)}, nil)
 					if err != nil {
@@ -786,7 +782,7 @@ func TestStreaming_ConcurrentPipelines(t *testing.T) {
 					errCh <- err
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	close(errCh)
