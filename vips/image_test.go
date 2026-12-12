@@ -610,8 +610,6 @@ func TestImageRef_Close(t *testing.T) {
 
 	image.Close()
 	assert.Nil(t, image.image)
-
-	PrintObjectReport("Final")
 }
 
 func TestImageRef_Close__AlreadyClosed(t *testing.T) {

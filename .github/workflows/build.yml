@@ -117,7 +117,12 @@ jobs:
           go-version: "1.27.5"
 
       - name: Install libvips
-        run: brew install vips pkg-config
+        run: |
+          brew install vips pkg-config libarchive
+          # libarchive is keg-only. vips.pc requires it, and pkg-config
+          # will not see the Homebrew .pc file unless this path is set.
+          echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=$(brew --prefix libarchive)/lib" >> "$GITHUB_ENV"
 
       - name: Test
         run: go test -count=1 ./...
