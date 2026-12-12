@@ -170,6 +170,16 @@ func consoleLogging() {
 	C.vips_default_logging_handler()
 }
 
+// Concurrency returns the libvips worker-thread count.
+// It is 0 when libvips has not been started. img uses it to size batch
+// pools so Go workers do not multiply this process-wide setting.
+func Concurrency() int {
+	if !running {
+		return 0
+	}
+	return int(C.vips_concurrency_get())
+}
+
 // Shutdown libvips
 func Shutdown() {
 	hasShutdown = true
