@@ -13,6 +13,11 @@ import (
 var (
 	// ErrUnsupportedImageFormat when image type is unsupported
 	ErrUnsupportedImageFormat = errors.New("unsupported image format")
+
+	// ErrImageClosed is returned when an operation is used on an ImageRef
+	// that has already been closed. Use-after-close is not safe: the native
+	// image has been unreferenced.
+	ErrImageClosed = errors.New("govips: image is closed")
 )
 
 func handleImageError(out *C.VipsImage) error {

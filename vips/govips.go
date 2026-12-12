@@ -86,8 +86,11 @@ func Startup(config *Config) error {
 	cName := C.CString("govips")
 	defer freeCString(cName)
 
-	// Initialize govips logging handler and verbosity filter to historical default
-	if !currentLoggingOverridden {
+	// Initialize govips logging handler and verbosity filter to historical default.
+	loggingMu.RLock()
+	overridden := currentLoggingOverridden
+	loggingMu.RUnlock()
+	if !overridden {
 		govipsLoggingSettings(nil, LogLevelInfo)
 	}
 

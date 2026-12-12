@@ -75,6 +75,9 @@ func (r *ImageRef) Resize(scale float64, kernel Kernel) error {
 // The parameters are the scaling factors.
 func (r *ImageRef) ResizeWithVScale(hScale, vScale float64, kernel Kernel) error {
 	defer runtime.KeepAlive(r)
+	if r == nil || r.image == nil {
+		return ErrImageClosed
+	}
 	if err := r.PremultiplyAlpha(); err != nil {
 		return err
 	}

@@ -748,6 +748,9 @@ func vipsSaveMagickToBuffer(in *C.VipsImage, params MagickExportParams) ([]byte,
 }
 
 func vipsSaveToBuffer(params C.struct_SaveParams) ([]byte, error) {
+	if params.inputImage == nil {
+		return nil, ErrImageClosed
+	}
 	if err := C.save_to_buffer(&params); err != 0 {
 		return nil, handleSaveBufferError(params.outputBuffer)
 	}

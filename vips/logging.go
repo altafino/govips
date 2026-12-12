@@ -4,6 +4,7 @@ package vips
 import "C"
 import (
 	"log"
+	"sync"
 )
 
 // LogLevel is the enum controlling logging message verbosity.
@@ -22,8 +23,10 @@ const (
 
 // Three global variables which keep state of the current logging handler
 // function, desired verbosity for logging and whether defaults have been
-// overridden. Set by LoggingSettings()
+// overridden. Set by LoggingSettings(). loggingMu covers all three: libvips
+// and image finalizers call govipsLog on other goroutines.
 var (
+	loggingMu                     sync.RWMutex
 	currentLoggingHandlerFunction LoggingHandlerFunction
 	currentLoggingVerbosity       LogLevel
 	currentLoggingOverridden      bool
@@ -53,11 +56,13 @@ type LoggingHandlerFunction func(messageDomain string, messageLevel LogLevel, me
 // due to backwards compatibility but it's quite verbose for a library.
 // Suggest setting it to at least logLevelWarning. Use logLevelDebug for debugging.
 func LoggingSettings(handler LoggingHandlerFunction, verbosity LogLevel) {
-	currentLoggingOverridden = true
 	govipsLoggingSettings(handler, verbosity)
 }
 
 func govipsLoggingSettings(handler LoggingHandlerFunction, verbosity LogLevel) {
+	loggingMu.Lock()
+	defer loggingMu.Unlock()
+	currentLoggingOverridden = true
 	if handler == nil {
 		currentLoggingHandlerFunction = defaultLoggingHandlerFunction
 	} else {
@@ -92,7 +97,12 @@ func defaultLoggingHandlerFunction(messageDomain string, messageLevel LogLevel, 
 // govipsLog is the default function used to log debug or error messages internally in govips.
 // It's used by all govips functionality directly, as well as by glib and libvips via the C bridge.
 func govipsLog(messageDomain string, messageLevel LogLevel, message string) {
-	if messageLevel <= currentLoggingVerbosity {
-		currentLoggingHandlerFunction(messageDomain, messageLevel, message)
+	loggingMu.RLock()
+	verbosity := currentLoggingVerbosity
+	handler := currentLoggingHandlerFunction
+	loggingMu.RUnlock()
+	if handler == nil || messageLevel > verbosity {
+		return
 	}
+	handler(messageDomain, messageLevel, message)
 }

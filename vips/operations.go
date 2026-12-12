@@ -1006,6 +1006,9 @@ const (
 // https://libvips.github.io/libvips/API/current/libvips-resample.html#vips-resize
 func vipsResizeWithVScale(in *C.VipsImage, hscale, vscale float64, kernel Kernel) (*C.VipsImage, error) {
 	incOpCounter("resize")
+	if in == nil {
+		return nil, ErrImageClosed
+	}
 	var out *C.VipsImage
 
 	// libvips recommends Lanczos3 as the default kernel
@@ -1031,6 +1034,26 @@ func vipsThumbnail(in *C.VipsImage, width, height int, crop Interesting, size Si
 	return out, nil
 }
 
+// thumbnailFailOn maps ImportParams.FailOnError onto the thumbnail
+// operation's fail_on argument.
+//
+// libvips 8.19 forwards that argument to the loader after option_string
+// (and after a filename option suffix). The historical "fail=true" string
+// is therefore ignored unless the top-level argument is set to the same
+// strictness. fail=true has always meant "stop on warnings", which is
+// VIPS_FAIL_ON_WARNING, not VIPS_FAIL_ON_ERROR.
+//
+// A negative result leaves libvips' default (VIPS_FAIL_ON_NONE).
+func thumbnailFailOn(params *ImportParams) C.int {
+	if params == nil || !params.FailOnError.IsSet() {
+		return -1
+	}
+	if params.FailOnError.Get() {
+		return C.int(FailOnWarning)
+	}
+	return C.int(FailOnNone)
+}
+
 // https://www.libvips.org/API/current/libvips-resample.html#vips-thumbnail
 func vipsThumbnailFromFile(filename string, width, height int, crop Interesting, size Size, params *ImportParams) (*C.VipsImage, ImageType, error) {
 	var out *C.VipsImage
@@ -1043,7 +1066,7 @@ func vipsThumbnailFromFile(filename string, width, height int, crop Interesting,
 	cFileName := C.CString(filenameOption)
 	defer freeCString(cFileName)
 
-	if err := C.thumbnail(cFileName, &out, C.int(width), C.int(height), C.int(crop), C.int(size)); err != 0 {
+	if err := C.thumbnail(cFileName, &out, C.int(width), C.int(height), C.int(crop), C.int(size), thumbnailFailOn(params)); err != 0 {
 		err := handleImageError(out)
 		if src, err2 := os.ReadFile(filename); err2 == nil {
 			return vipsThumbnailFromBuffer(src, width, height, crop, size, params)
@@ -1061,17 +1084,26 @@ func vipsThumbnailFromBuffer(buf []byte, width, height int, crop Interesting, si
 	// Reference src here so it's not garbage collected during image initialization.
 	defer runtime.KeepAlive(src)
 
+	if len(src) == 0 {
+		return nil, ImageTypeUnknown, ErrUnsupportedImageFormat
+	}
+
 	var out *C.VipsImage
 
 	var err C.int
+	failOn := thumbnailFailOn(params)
 
-	if params == nil {
+	if params == nil && failOn < 0 {
 		err = C.thumbnail_buffer(unsafe.Pointer(&src[0]), C.size_t(len(src)), &out, C.int(width), C.int(height), C.int(crop), C.int(size))
 	} else {
-		cOptionString := C.CString(params.OptionString())
+		optionString := ""
+		if params != nil {
+			optionString = params.OptionString()
+		}
+		cOptionString := C.CString(optionString)
 		defer freeCString(cOptionString)
 
-		err = C.thumbnail_buffer_with_option(unsafe.Pointer(&src[0]), C.size_t(len(src)), &out, C.int(width), C.int(height), C.int(crop), C.int(size), cOptionString)
+		err = C.thumbnail_buffer_with_option(unsafe.Pointer(&src[0]), C.size_t(len(src)), &out, C.int(width), C.int(height), C.int(crop), C.int(size), cOptionString, failOn)
 	}
 	if err != 0 {
 		err := handleImageError(out)

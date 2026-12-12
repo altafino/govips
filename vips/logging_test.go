@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"regexp"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -51,17 +52,27 @@ func Test_LoggingVerbosity(t *testing.T) {
 func Test_LoggingHandler(t *testing.T) {
 	require.NoError(t, Startup(nil))
 
+	var mu sync.Mutex
 	var testDomain string
 	var testVerbosity LogLevel
 	var testMessage string
 	testHandler := func(domain string, verbosity LogLevel, message string) {
+		// Finalizers and libvips may log on other goroutines while this
+		// test reads the captured values.
+		if domain != "domain" {
+			return
+		}
+		mu.Lock()
 		testDomain = domain
 		testVerbosity = verbosity
 		testMessage = message
+		mu.Unlock()
 	}
 	LoggingSettings(testHandler, LogLevelInfo)
 
 	govipsLog("domain", LogLevelCritical, "abcde12345")
+	mu.Lock()
+	defer mu.Unlock()
 	assert.Equal(t, "domain", testDomain)
 	assert.Equal(t, LogLevelCritical, testVerbosity)
 	assert.Equal(t, "abcde12345", testMessage)

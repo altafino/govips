@@ -479,9 +479,16 @@ int resize_image(VipsImage *in, VipsImage **out, double scale, gdouble vscale,
 }
 
 int thumbnail(const char *filename, VipsImage **out,
-                    int width, int height, int crop, int size) {
-  return vips_thumbnail(filename, out, width, "height", height,
-                              "crop", crop, "size", size, NULL);
+                    int width, int height, int crop, int size, int fail_on) {
+  // fail_on < 0 leaves libvips' default. libvips 8.19 forwards the
+  // thumbnail operation's fail_on to the loader after filename options,
+  // so a legacy "fail=true" suffix is ignored unless this matches it.
+  if (fail_on >= 0) {
+    return vips_thumbnail(filename, out, width, "height", height, "crop", crop,
+                          "size", size, "fail_on", fail_on, NULL);
+  }
+  return vips_thumbnail(filename, out, width, "height", height, "crop", crop,
+                        "size", size, NULL);
 }
 
 int thumbnail_image(VipsImage *in, VipsImage **out, int width, int height,
@@ -492,10 +499,15 @@ int thumbnail_image(VipsImage *in, VipsImage **out, int width, int height,
 
 int thumbnail_buffer_with_option(void *buf, size_t len, VipsImage **out,
                     int width, int height, int crop, int size,
-                    const char *option_string) {
-  return vips_thumbnail_buffer(buf, len, out, width, "height", height,
-                              "crop", crop, "size", size,
-                              "option_string", option_string, NULL);
+                    const char *option_string, int fail_on) {
+  if (fail_on >= 0) {
+    return vips_thumbnail_buffer(buf, len, out, width, "height", height, "crop",
+                                 crop, "size", size, "option_string",
+                                 option_string, "fail_on", fail_on, NULL);
+  }
+  return vips_thumbnail_buffer(buf, len, out, width, "height", height, "crop",
+                               crop, "size", size, "option_string",
+                               option_string, NULL);
 }
 
 int thumbnail_buffer(void *buf, size_t len, VipsImage **out,
