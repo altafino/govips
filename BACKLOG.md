@@ -1,6 +1,6 @@
 # Backlog
 
-Checked items shipped on `dev` in the `img` and `imghttp` packages. Unchecked items are still open. Details of what shipped are in [changelog.md](changelog.md).
+Checked items shipped on `dev` in the `img` and `imghttp` packages. Unchecked items are still open. Details of what shipped are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Pipeline
 
