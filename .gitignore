@@ -6,3 +6,6 @@ node_modules/
 /vipsgen
 .claude/
 profile.cov
+coverage.out
+*.bench
+/bin/

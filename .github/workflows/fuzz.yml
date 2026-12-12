@@ -1,0 +1,23 @@
+name: fuzz
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly. Fuzzing is not part of the pull-request gate.
+    - cron: "0 6 * * 1"
+
+jobs:
+  fuzz:
+    name: fuzz inputs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.5"
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get -y install libvips-dev libheif-plugin-libde265 libheif-plugin-aomenc
+      - name: Fuzz image type detection
+        run: go test -fuzz=FuzzDetermineImageType -fuzztime=30s ./vips
+      - name: Fuzz load and resize
+        run: go test -fuzz=FuzzLoadAndResize -fuzztime=30s ./vips

@@ -1,12 +1,14 @@
 name: build
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
-  build:
-    name: Build
+  test:
+    name: test (libvips distro)
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out code
         uses: actions/checkout@v7
@@ -14,17 +16,120 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: ^1.25
+          go-version: "1.27.5"
 
       - name: Install libvips
-        # libheif-plugin-libde265 provides the HEVC decoder. Ubuntu split it out
-        # of libheif1 around 24.04, so installing libvips-dev no longer pulls it
-        # in transitively. Without it, any test that loads HEIC input fails with
-        # "heif: Unsupported feature: Unsupported codec".
-        run: sudo apt-get update && sudo apt-get -y install libvips-dev libheif-plugin-libde265
+        # Ubuntu's libvips is the minimum-library job (8.15 on 24.04, above 8.14).
+        run: sudo apt-get update && sudo apt-get -y install libvips-dev libheif-plugin-libde265 libheif-plugin-aomenc libheif-plugin-x265
 
-      - name: Build
-        run: go build -v ./...
+      - name: Verify modules
+        run: go mod verify
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
 
       - name: Test
-        run: go test -v ./...
+        run: go test -count=1 ./...
+
+      - name: Test with the race detector
+        run: go test -race -count=1 ./...
+
+      - name: Coverage
+        run: |
+          go test -count=1 -coverprofile=coverage.out -covermode=atomic ./...
+          python3 scripts/cover_split.py coverage.out
+
+      - name: Upload coverage profile
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.out
+          if-no-files-found: error
+
+  libvips-latest:
+    name: test (libvips 8.19)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.5"
+
+      - name: Install codec libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install build-essential g++ meson ninja-build pkg-config \
+            libarchive-dev libaom-dev libcairo2-dev libcfitsio-dev libcgif-dev \
+            libde265-dev libexif-dev libfftw3-dev libfontconfig1-dev libfreetype-dev \
+            libglib2.0-dev libheif-dev libimagequant-dev libjpeg-turbo8-dev \
+            libjxl-dev liblcms2-dev libomp-dev libopenexr-dev libopenjp2-7-dev \
+            libpango1.0-dev libpng-dev libpoppler-glib-dev librsvg2-dev \
+            libspng-dev libtiff-dev libwebp-dev \
+            libheif-plugin-aomenc libheif-plugin-dav1d libheif-plugin-libde265 \
+            libheif-plugin-x265
+
+      - name: Build libvips 8.19.0
+        run: bash scripts/install-libvips.sh 8.19.0
+
+      - name: Test
+        env:
+          PKG_CONFIG_PATH: /opt/vips-8.19/lib/x86_64-linux-gnu/pkgconfig
+          LD_LIBRARY_PATH: /opt/vips-8.19/lib/x86_64-linux-gnu
+        run: go test -count=1 ./...
+
+  linux-arm64:
+    name: test (linux arm64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.5"
+
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get -y install libvips-dev libheif-plugin-libde265 libheif-plugin-aomenc
+
+      - name: Test
+        run: go test -count=1 ./...
+
+  macos:
+    name: test (macos arm64)
+    runs-on: macos-15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.5"
+
+      - name: Install libvips
+        run: brew install vips pkg-config
+
+      - name: Test
+        run: go test -count=1 ./...
+
+  benchmarks:
+    name: benchmarks
+    # Not part of the pull-request gate. Dispatch it when comparing performance.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.5"
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get -y install libvips-dev libheif-plugin-aomenc libheif-plugin-libde265
+      - name: Benchmark
+        run: go test -run='^$' -bench='BenchmarkModern' -benchmem -count=5 -benchtime=200ms ./vips

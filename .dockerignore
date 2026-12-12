@@ -1,0 +1,4 @@
+.git
+coverage.out
+profile.cov
+**/*.failed.*
