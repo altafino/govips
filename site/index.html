@@ -21,7 +21,7 @@
   <div class="shell">
     <header class="top">
       <a class="mark" href="#top">img</a>
-      <p class="top-note">govips · libvips · Go</p>
+      <p class="top-note">Fork of <a href="https://github.com/davidbyttow/govips">davidbyttow/govips</a> · MIT</p>
       <a class="top-link" href="https://github.com/altafino/govips">Source</a>
     </header>
     <nav class="nav" aria-label="On this page">
@@ -55,6 +55,7 @@
       <section id="start">
         <h2>What you are calling</h2>
         <p>img sits on the existing vips package. It does not add C of its own and it does not replace the low-level API. When a chain is not enough, Vips() hands you a *vips.ImageRef that you close.</p>
+        <p>This repository, <a href="https://github.com/altafino/govips">altafino/govips</a>, is a maintained fork of <a href="https://github.com/davidbyttow/govips">davidbyttow/govips</a>. The Go code is under the <a href="https://github.com/altafino/govips/blob/dev/LICENSE">MIT License</a>, copyright Simple Things LLC and contributors. Those notices are unchanged. libvips itself is a separate project under the LGPL-2.1-or-later, and that license is not part of the MIT grant.</p>
         <div class="grid">
           <article>
             <h3>Record, then run</h3>
@@ -343,7 +344,7 @@ fmt.Println(info.Width, info.Height, info.Format, info.HasAlpha)</code></pre>
     WebP(85).
     Bytes()</code></pre>
         <p>The context is checked between operations, and the libvips kill flag is set on the image in hand. A codec call already running inside libvips is not guaranteed to return at that instant. MemoryLimit on a batch pauses workers while ReadVipsMemStats is high. That number includes the process-wide libvips cache. It is back-pressure, not a hard allocator cap.</p>
-        <p class="closing">Guides in the repository: <a href="https://github.com/altafino/govips/tree/dev/docs/high-level-api">docs/high-level-api</a>. Shipped work and open items: <a href="https://github.com/altafino/govips/blob/dev/CHANGELOG.md">CHANGELOG</a>, <a href="https://github.com/altafino/govips/blob/dev/BACKLOG.md">BACKLOG</a>.</p>
+        <p class="closing">Forked from <a href="https://github.com/davidbyttow/govips">davidbyttow/govips</a>. Go code: <a href="https://github.com/altafino/govips/blob/dev/LICENSE">MIT License</a>, copyright Simple Things LLC and contributors. libvips: LGPL-2.1-or-later. Guides: <a href="https://github.com/altafino/govips/tree/dev/docs/high-level-api">docs/high-level-api</a>. <a href="https://github.com/altafino/govips/blob/dev/CHANGELOG.md">CHANGELOG</a>, <a href="https://github.com/altafino/govips/blob/dev/BACKLOG.md">BACKLOG</a>.</p>
       </section>
     </main>
   </div>
