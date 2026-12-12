@@ -4,7 +4,8 @@
 set -euo pipefail
 
 VERSION="${1:-8.19.0}"
-PREFIX="${PREFIX:-/opt/vips-${VERSION}}"
+# 8.19.0 lands in /opt/vips-8.19 so CI and the Dockerfile share one path.
+PREFIX="${PREFIX:-/opt/vips-${VERSION%.*}}"
 TARBALL="vips-${VERSION}.tar.xz"
 URL="https://github.com/libvips/libvips/releases/download/v${VERSION}/${TARBALL}"
 # Published checksum for 8.19.0. Other versions must set VIPS_SHA256.
@@ -41,6 +42,9 @@ CC="${CC:-gcc}" CXX="${CXX:-g++}" meson setup build \
 	-Dmodules=disabled
 meson compile -C build
 ${SUDO} meson install -C build
+pc=$(find "${PREFIX}" -name vips.pc -print -quit)
+libdir=$(sed -n 's/^libdir=//p' "${pc}")
+libdir=${libdir//\$\{prefix\}/${PREFIX}}
 echo "installed libvips ${VERSION} to ${PREFIX}"
-echo "PKG_CONFIG_PATH=${PREFIX}/lib/x86_64-linux-gnu/pkgconfig:\$PKG_CONFIG_PATH"
-echo "LD_LIBRARY_PATH=${PREFIX}/lib/x86_64-linux-gnu:\$LD_LIBRARY_PATH"
+echo "PKG_CONFIG_PATH=$(dirname "${pc}")"
+echo "LD_LIBRARY_PATH=${libdir}"

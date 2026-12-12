@@ -75,12 +75,15 @@ jobs:
             libheif-plugin-x265
 
       - name: Build libvips 8.19.0
-        run: bash scripts/install-libvips.sh 8.19.0
+        run: |
+          sudo env PREFIX=/opt/vips-8.19 bash scripts/install-libvips.sh 8.19.0
+          pc=$(find /opt/vips-8.19 -name vips.pc -print -quit)
+          echo "PKG_CONFIG_PATH=$(dirname "$pc")" >> "$GITHUB_ENV"
+          libdir=$(sed -n 's/^libdir=//p' "$pc")
+          libdir=${libdir//\$\{prefix\}/\/opt\/vips-8.19}
+          echo "LD_LIBRARY_PATH=${libdir}" >> "$GITHUB_ENV"
 
       - name: Test
-        env:
-          PKG_CONFIG_PATH: /opt/vips-8.19/lib/x86_64-linux-gnu/pkgconfig
-          LD_LIBRARY_PATH: /opt/vips-8.19/lib/x86_64-linux-gnu
         run: go test -count=1 ./...
 
   linux-arm64:

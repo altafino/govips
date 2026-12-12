@@ -31,7 +31,7 @@ RUN curl -fsSL -o /tmp/go.tgz "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar
     && rm /tmp/go.tgz
 
 COPY scripts/install-libvips.sh /tmp/install-libvips.sh
-RUN bash /tmp/install-libvips.sh 8.19.0 && rm /tmp/install-libvips.sh
+RUN PREFIX=/opt/vips-8.19 bash /tmp/install-libvips.sh 8.19.0 && rm /tmp/install-libvips.sh
 
 WORKDIR /src
 COPY . .
