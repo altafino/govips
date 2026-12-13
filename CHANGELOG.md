@@ -2,6 +2,25 @@
 
 High-level image API on `dev`, module `github.com/altafino/govips/v2`. The `vips` package stays the libvips engine. Dates below are the day the work landed.
 
+## 2026-12-13
+
+Released as `v2.0.1`. No public API change.
+
+### Changed
+
+- `Image`, `Pipeline`, and `Branch` no longer allocate a closure on each fluent step. The source, branch name, path, and writer live on the operation state, and package functions rebuild the value.
+- `Bytes` and the other terminal calls compile the plan without the `Explain` note list. `Explain` still records those notes.
+
+### Measured
+
+- `BenchmarkThumbnailImg`, six runs, same machine and concurrency 1 as below. Allocations went from 101/op and 5.46 KiB/op to 93/op and 5.29 KiB/op. Time stayed at 4.94 ms/op (benchstat p=0.937).
+- Paired six-run comparison after that change. Median `img` 4.56 ms, median direct `vips` 4.92 ms. Samples overlap. `img` used 93 allocations and about 5.3 KB. Direct `vips` used 79 allocations and about 2.9 KB.
+- Starting libvips at `GOMAXPROCS` (32) was not kept. The 640×480 thumbnail went from 4.94 ms to 5.77 ms (+17%, p=0.002). A 4000×3000 JPEG (`BenchmarkLargeJPEG`) went from 57.7 ms to 61.1 ms (p=0.310). `vips.Startup(nil)` still starts one worker thread.
+
+### Commits
+
+- `7f7800a` perf(img): drop per-step closures on the image chain
+
 ## 2026-12-12
 
 ### Added

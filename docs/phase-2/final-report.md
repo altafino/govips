@@ -50,6 +50,8 @@ Host: Intel Core i9-14900KF, 32 threads. libvips 8.18.7. Go 1.27.5. govips concu
 
 The median `img` sample is about 2% slower than the median direct call. The ranges overlap. Go allocates more. bimg, vipsgen, imaging, and Sharp were not installed, so they are not in this table.
 
+These three samples are the phase 2 run. The later six-run numbers, after the allocation cut, are in [performance.md](../high-level-api/performance.md).
+
 ## Formats
 
 Whatever this libvips reports through `CanRead` and `CanWrite`. On the machine used for the tests that included JPEG, PNG, WebP, GIF, TIFF, HEIF, AVIF, JXL, JPEG 2000, BMP via magick, PDF and SVG read-only. ICO is offered only when magick is present and may still fail if the coder is missing.

@@ -118,6 +118,7 @@ Checked items shipped on `dev` in the `img` and `imghttp` packages. Unchecked it
 - [ ] Error-return coverage that does not close an `ImageRef` out from under libvips
 - [ ] A longer stability run than 25 iterations, gated so CI stays short
 - [x] Thumbnail benchmark against direct `vips`, numbers recorded from a real run
+- [x] Per-step closures removed from the chain. Thumbnail allocs 101 to 93, time unchanged. Raising libvips threads to `GOMAXPROCS` was slower and was not kept
 - [ ] The same benchmark against bimg, vipsgen, imaging, and Sharp when those tools are installed
 
 ## Documentation
