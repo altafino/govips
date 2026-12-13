@@ -19,13 +19,19 @@ type Branch struct {
 	writer io.Writer
 }
 
-func newVariant(name string, st state, path string, w io.Writer) Branch {
-	v := Branch{name: name, path: path, writer: w}
+// branchDone rebuilds a Branch without allocating a closure per step.
+func branchDone(st state) Branch {
+	v := Branch{name: st.branchName, path: st.branchPath, writer: st.branchWriter}
 	v.st = st
-	v.done = func(next state) Branch {
-		return newVariant(name, next, path, w)
-	}
+	v.done = branchDone
 	return v
+}
+
+func newVariant(name string, st state, path string, w io.Writer) Branch {
+	st.branchName = name
+	st.branchPath = path
+	st.branchWriter = w
+	return branchDone(st)
 }
 
 // Variant starts a named branch. The name is required and must be unique
@@ -152,7 +158,7 @@ func runVariantRef(ctx context.Context, ref *vips.ImageRef, baseState state, v B
 	st.limits = baseState.limits
 	st.limitsSet = baseState.limitsSet
 	ec := &execCtx{ctx: ctx, ref: ref, limits: st.effectiveLimits()}
-	comp := compile(source{}, st)
+	comp := compile(source{}, st, false)
 	for _, op := range comp.ops {
 		if err := ec.check(); err != nil {
 			res.Err = err

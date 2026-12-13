@@ -21,12 +21,14 @@ type compiled struct {
 	streamNote string
 }
 
-func compile(src source, st state) compiled {
+func compile(src source, st state, notes bool) compiled {
 	var c compiled
 	c.streaming = true
 	for _, op := range st.ops {
 		if id, ok := op.(identityOp); ok && id.identity() {
-			c.notes = append(c.notes, "dropped identity "+op.label())
+			if notes {
+				c.notes = append(c.notes, "dropped identity "+op.label())
+			}
 			continue
 		}
 		if _, ok := op.(smartOp); ok && len(c.ops) > 0 {
@@ -36,7 +38,9 @@ func compile(src source, st state) compiled {
 					g.attention = true
 					g.kind = geoCover
 					c.ops[len(c.ops)-1] = g
-					c.notes = append(c.notes, "smart-crop uses attention on the previous box")
+					if notes {
+						c.notes = append(c.notes, "smart-crop uses attention on the previous box")
+					}
 					continue
 				}
 			}
@@ -50,8 +54,8 @@ func compile(src source, st state) compiled {
 		c.streaming = false
 		c.streamNote = "variants share one buffered decode"
 	}
-	c.fuseLeading(src)
-	if c.fuse != nil {
+	c.fuseLeading(src, notes)
+	if notes && c.fuse != nil {
 		c.notes = append(c.notes, "fused leading resize into thumbnail load")
 	}
 	if src.kind == srcReader && !c.streaming {
@@ -67,7 +71,7 @@ func compile(src source, st state) compiled {
 	return c
 }
 
-func (c *compiled) fuseLeading(src source) {
+func (c *compiled) fuseLeading(src source, notes bool) {
 	if src.kind != srcFile && src.kind != srcBytes {
 		return
 	}
@@ -75,7 +79,9 @@ func (c *compiled) fuseLeading(src source) {
 	switch kind {
 	case vips.ImageTypeJPEG, vips.ImageTypePNG, vips.ImageTypeBMP:
 	default:
-		c.notes = append(c.notes, "shrink-on-load skipped for this container")
+		if notes {
+			c.notes = append(c.notes, "shrink-on-load skipped for this container")
+		}
 		return
 	}
 	idx := 0

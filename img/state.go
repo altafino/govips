@@ -2,6 +2,7 @@ package img
 
 import (
 	"context"
+	"io"
 
 	"github.com/altafino/govips/v2/vips"
 )
@@ -129,6 +130,10 @@ func (g geo) inherit(def geo) geo {
 }
 
 type state struct {
+	src            source
+	branchName     string
+	branchPath     string
+	branchWriter   io.Writer
 	ops            []operation
 	err            error
 	ctx            context.Context

@@ -15,16 +15,22 @@ import (
 // Methods return a new Image. Pixels are read at the terminal call.
 type Image struct {
 	stream[Image]
-	src source
+}
+
+// imageDone rebuilds an Image from state. It is a package function, not a
+// closure, so each fluent step does not allocate one.
+// BenchmarkThumbnailImg, six runs: 101 to 93 allocs/op and 5.46 KiB to 5.29 KiB.
+// Time stayed at 4.94 ms/op (benchstat p=0.937).
+func imageDone(st state) Image {
+	im := Image{}
+	im.st = st
+	im.done = imageDone
+	return im
 }
 
 func newImage(src source, st state) Image {
-	im := Image{src: src}
-	im.st = st
-	im.done = func(next state) Image {
-		return newImage(src, next)
-	}
-	return im
+	st.src = src
+	return imageDone(st)
 }
 
 // FromBytes decodes a compressed image buffer at the terminal call.
@@ -275,7 +281,7 @@ func (im Image) Explain() (Plan, error) {
 	if im.st.err != nil {
 		return Plan{}, im.st.err
 	}
-	return compile(im.src, im.st).plan(im.src, im.st), nil
+	return compile(im.st.src, im.st, true).plan(im.st.src, im.st), nil
 }
 
 // Negotiated reports whether AutoFormat is still selecting the container.

@@ -39,6 +39,26 @@ func BenchmarkThumbnailImg(b *testing.B) {
 	}
 }
 
+func BenchmarkLargeJPEG(b *testing.B) {
+	im := image.NewNRGBA(image.Rect(0, 0, 4000, 3000))
+	for y := 0; y < 3000; y += 8 {
+		for x := 0; x < 4000; x += 8 {
+			im.SetNRGBA(x, y, color.NRGBA{R: uint8(x), G: uint8(y), B: 80, A: 255})
+		}
+	}
+	src, err := FromImage(im).JPEG(90).Bytes()
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := FromBytes(src).Thumbnail(160, 120).JPEG(80).Bytes(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func BenchmarkThumbnailVips(b *testing.B) {
 	src := jpegSource(b)
 	b.ReportAllocs()

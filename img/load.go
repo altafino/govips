@@ -17,8 +17,8 @@ func (im Image) render(parent context.Context) (*vips.ImageRef, Stats, error) {
 	limits := im.st.effectiveLimits()
 	ctx, cancel := boundContext(parent, im.st.ctx, limits.Timeout)
 	defer cancel()
-	comp := compile(im.src, im.st)
-	ref, stats, err := loadSource(ctx, im.src, im.st, comp, limits)
+	comp := compile(im.st.src, im.st, false)
+	ref, stats, err := loadSource(ctx, im.st.src, im.st, comp, limits)
 	stats.Duration = time.Since(started)
 	if err != nil {
 		return nil, stats, err
@@ -73,9 +73,9 @@ func (im Image) loadOnly(parent context.Context) (*vips.ImageRef, Stats, error) 
 	limits := im.st.effectiveLimits()
 	ctx, cancel := boundContext(parent, im.st.ctx, limits.Timeout)
 	defer cancel()
-	comp := compile(im.src, im.st)
+	comp := compile(im.st.src, im.st, false)
 	comp.fuse = nil
-	ref, stats, err := loadSource(ctx, im.src, im.st, comp, limits)
+	ref, stats, err := loadSource(ctx, im.st.src, im.st, comp, limits)
 	if err != nil {
 		return nil, stats, err
 	}

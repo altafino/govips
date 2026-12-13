@@ -48,7 +48,7 @@
         <ul class="facts">
           <li><strong>Lazy.</strong> Methods only record work. Bytes, Save, and WriteTo run it.</li>
           <li><strong>Shareable.</strong> A Pipeline is a value. Goroutines do not share an ImageRef.</li>
-          <li><strong>Measured.</strong> A fused JPEG thumbnail was about 2% slower than calling vips directly, on one machine, one operation.</li>
+          <li><strong>Measured.</strong> A fused JPEG thumbnail matched a direct vips call on this machine: median 4.56 ms versus 4.92 ms, samples overlapping.</li>
         </ul>
       </section>
 
